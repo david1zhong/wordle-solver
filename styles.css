@@ -1,0 +1,268 @@
+:root {
+  /* Brand / state colors */
+  --green: #6aaa64;
+  --yellow: #c9b458;
+  --absent: #727476; /* white marker/letter clears 4.5:1 (was #787c7e at 4.21) */
+  --ink-on-bright: #1a1a1b; /* dark glyph for green/yellow contrast */
+
+  /* Surfaces & lines */
+  --bg: #121213;
+  --panel: #1c1c1e;
+  --surface-2: #2a2a2c;   /* result chips */
+  --line: #2c2c2e;
+  --line-2: #3a3a3c;      /* dashed dropzone / subtle dividers */
+  --tile-border: #565758;
+  --tile-border-hover: #7a7b7c;
+
+  /* Text */
+  --text: #f5f5f7;
+  --muted: #a7a7ac;
+  --on-absent: #ffffff;   /* glyph/marker on the gray tile */
+
+  /* Feedback */
+  --error: #ff8a8a;
+  --focus: #8ab4f8;
+  --green-soft: color-mix(in srgb, var(--green) 8%, transparent);
+  --green-chip: color-mix(in srgb, var(--green) 28%, transparent);
+
+  /* z-index scale */
+  --z-sticky: 100;
+  --z-toast: 600;
+
+  /* Type system: a mono face owns the "word/grid/data" surfaces (wordmark,
+     tiles, answers, numbers); a clean sans carries prose and UI. Both are
+     system-available so the app stays fully offline. */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "SFMono-Regular", "Cascadia Code", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+header { text-align: center; padding: 1.75rem 1rem 0.5rem; }
+.wordmark {
+  margin: 0; font-family: var(--font-mono); font-weight: 700;
+  font-size: 1.75rem; letter-spacing: 0.14em; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 0.05em;
+}
+/* A small green square that echoes a filled tile, a typographic logo mark. */
+.wm-mark {
+  width: 0.62em; height: 0.62em; margin-right: 0.5em;
+  background: var(--green); border-radius: 0.14em;
+  box-shadow: 0 0 0 0.14em color-mix(in srgb, var(--green) 22%, transparent);
+}
+.wm-accent { color: var(--green); }
+.sub { color: var(--muted); margin: 0.5rem 0 0; font-size: 0.9375rem; }
+
+main {
+  max-width: 57.5rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1.125rem;
+}
+@media (max-width: 47.5rem) { main { grid-template-columns: 1fr; } }
+
+.panel {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 0.875rem; padding: 1rem;
+}
+
+/* Dropzone */
+.dropzone {
+  border: 2px dashed var(--line-2); border-radius: 0.75rem; padding: 1.625rem 1rem;
+  text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.dropzone.drag { border-color: var(--green); background: var(--green-soft); }
+.dropzone:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.drop-inner strong { display: block; font-size: 1rem; }
+.drop-inner span { color: var(--muted); font-size: 0.8125rem; }
+
+/* Screenshot preview */
+.preview { margin-top: 0.75rem; display: flex; gap: 0.75rem; align-items: center; }
+.preview img {
+  width: 6rem; height: 6rem; object-fit: cover; border-radius: 0.5rem;
+  border: 1px solid var(--line); background: #000;
+}
+.preview-meta { display: flex; flex-direction: column; gap: 0.375rem; font-size: 0.8125rem; color: var(--muted); }
+
+/* Status + spinner */
+.status {
+  min-height: 1.25rem; color: var(--muted); font-size: 0.8125rem; margin: 0.75rem 0.125rem 0;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.status.err { color: var(--error); }
+.spinner {
+  width: 0.875rem; height: 0.875rem; border-radius: 50%;
+  border: 2px solid var(--line-2); border-top-color: var(--text);
+  animation: spin .7s linear infinite; flex: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Headings */
+.grid-wrap h2, .panel h2 { font-size: 0.9375rem; margin: 1.125rem 0 0.625rem; font-weight: 600; }
+.hint { color: var(--muted); font-weight: 400; font-size: 0.75rem; }
+.board-hint { color: var(--muted); font-size: 0.8125rem; margin: 0 0 0.75rem; }
+.board-hint[hidden] { display: none; }
+
+/* Board */
+/* Tiles scale down on narrow phones so the row (5 tiles + gaps + remove control)
+   never overflows the panel and triggers page-level horizontal scroll. */
+.grid { display: flex; flex-direction: column; gap: 0.375rem; align-items: flex-start; --tile: clamp(2rem, 11vw, 3.25rem); }
+.row { display: flex; gap: 0.375rem; align-items: center; }
+
+/* Per-row remove control: quiet until the row is hovered or focused. */
+.row-remove {
+  align-self: center; margin-inline-start: 0.25rem;
+  width: 1.75rem; height: 1.75rem; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; background: transparent; color: var(--muted);
+  font-size: 1.375rem; line-height: 1; border-radius: 0.375rem;
+  cursor: pointer; opacity: 0; transition: opacity .12s, color .12s, background .12s;
+}
+.row:hover .row-remove, .row:focus-within .row-remove { opacity: 1; }
+.row-remove:hover { color: var(--text); background: var(--surface-2); }
+.row-remove:focus-visible { opacity: 1; outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Touch devices have no hover: keep the control discoverable. */
+@media (hover: none) { .row-remove { opacity: 0.55; } }
+.tile {
+  position: relative;
+  width: var(--tile); height: var(--tile);
+  border: 2px solid var(--tile-border);
+  background: transparent; color: var(--text);
+  font-family: var(--font-mono);
+  font-size: calc(var(--tile) * 0.5); font-weight: 700; text-transform: uppercase;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 0.25rem; cursor: pointer; user-select: none;
+  transition: background .12s, border-color .12s, transform .06s;
+}
+.tile:hover { border-color: var(--tile-border-hover); }
+.tile:active { transform: scale(.96); }
+.tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Empty tiles read as fillable; the focused one shows a blinking caret. */
+.tile.is-empty { background: color-mix(in srgb, var(--text) 3%, transparent); }
+.tile.is-empty:focus-visible::after {
+  content: ""; position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%); width: 2px; height: 1.5rem;
+  background: var(--focus); border-radius: 1px; animation: caret 1.1s steps(1) infinite;
+}
+@keyframes caret { 50% { opacity: 0; } }
+.tile.green { background: var(--green); border-color: var(--green); color: var(--ink-on-bright); }
+.tile.yellow { background: var(--yellow); border-color: var(--yellow); color: var(--ink-on-bright); }
+.tile.absent { background: var(--absent); border-color: var(--absent); color: var(--on-absent); }
+
+/* Colorblind-safe state marker (shape differs, not just color) */
+.tile .mk {
+  position: absolute; right: 0.1875rem; bottom: 0.0625rem;
+  font-size: 0.6875rem; font-weight: 700; line-height: 1; opacity: .9;
+  pointer-events: none;
+}
+.tile.green .mk, .tile.yellow .mk { color: var(--ink-on-bright); }
+.tile.absent .mk { color: var(--on-absent); }
+
+.grid-actions { display: flex; gap: 0.5rem; margin-top: 0.875rem; flex-wrap: wrap; }
+.btn {
+  border: none; border-radius: 0.5rem; padding: 0 1rem; min-height: 2.75rem;
+  font-size: 0.875rem; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.btn.tiny { min-height: 2.75rem; padding: 0 0.75rem; font-size: 0.75rem; align-self: flex-start; }
+.btn.primary { background: var(--green); color: var(--ink-on-bright); }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.btn:hover { filter: brightness(1.08); }
+.btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.btn:disabled { opacity: .5; cursor: progress; }
+
+/* Legend */
+.legend { color: var(--muted); font-size: 0.75rem; margin-top: 1rem; display: flex; gap: 0.875rem; align-items: center; flex-wrap: wrap; }
+.swatch {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 1.125rem; height: 1.125rem; border-radius: 0.1875rem; vertical-align: middle; margin-right: 0.3125rem;
+}
+.swatch .mk { font-size: 0.6875rem; font-weight: 700; line-height: 1; }
+.swatch.green { background: var(--green); color: var(--ink-on-bright); }
+.swatch.yellow { background: var(--yellow); color: var(--ink-on-bright); }
+.swatch.absent { background: var(--absent); color: var(--on-absent); }
+
+/* Results */
+.results-head { display: flex; align-items: baseline; justify-content: space-between; }
+.count { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.best { margin: 0.25rem 0 0; }
+.best:empty { margin: 0; }
+
+/* Conflict / no-match note (plain line, not a card). */
+.best-note { font-size: 0.875rem; color: var(--text); margin-bottom: 0.75rem; }
+
+/* Hero: the recommended next guess is the loudest thing in the panel. */
+.best-card {
+  background: var(--surface-2); border: 1px solid var(--line-2);
+  border-radius: 0.75rem; padding: 0.875rem 1rem; margin-bottom: 1rem;
+}
+.best-kicker {
+  margin: 0; font-size: 0.6875rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+}
+.best-word {
+  margin: 0.125rem 0 0.375rem; font-size: 2rem; font-weight: 800; line-height: 1;
+  display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+}
+.best-word b { color: var(--green); text-transform: uppercase; letter-spacing: 0.04em; }
+.best-word b.solved { animation: pop .45s cubic-bezier(.16,1,.3,1); display: inline-block; }
+.best-why { margin: 0; font-size: 0.8125rem; color: var(--muted); line-height: 1.45; }
+.best-tag {
+  font-size: 0.625rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--muted); border: 1px solid var(--line-2); border-radius: 0.25rem;
+  padding: 0.05rem 0.3rem; align-self: center;
+}
+@keyframes pop { 0% { transform: scale(.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+/* Full answer list, collapsed behind a disclosure. */
+.all-words[hidden] { display: none; }
+.all-words-summary {
+  cursor: pointer; list-style: none; color: var(--muted); font-size: 0.8125rem;
+  padding: 0.375rem 0; display: inline-flex; align-items: center; gap: 0.375rem; user-select: none;
+}
+.all-words-summary::-webkit-details-marker { display: none; }
+.all-words-summary::before { content: "▸"; font-size: 0.75rem; transition: transform .15s ease-out; }
+.all-words[open] .all-words-summary::before { transform: rotate(90deg); }
+.all-words-summary:hover { color: var(--text); }
+.all-words-summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 0.25rem; }
+.all-words .words { margin-top: 0.5rem; }
+
+.empty { color: var(--muted); font-size: 0.875rem; }
+.empty p { margin: 0 0 0.625rem; }
+.empty-title { color: var(--text); font-weight: 600; }
+.empty-count b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.words {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(5.375rem, 1fr));
+  gap: 0.375rem; max-height: 27.5rem; overflow: auto;
+}
+.words li {
+  background: var(--surface-2); border-radius: 0.375rem; padding: 0.4375rem 0;
+  text-align: center; text-transform: uppercase; letter-spacing: 0.11em;
+  font-size: 0.875rem; font-weight: 600;
+}
+.words li.top { background: var(--green-chip); color: #fff; }
+.words li.more { background: transparent; color: var(--muted); letter-spacing: 0; }
+
+footer { text-align: center; color: var(--muted); font-size: 0.75rem; padding: 0 1rem 1.875rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 1.4s; }
+  .tile, .dropzone, .btn, .row-remove { transition: none; }
+  .tile.is-empty:focus-visible::after { animation: none; }
+  .best-word b.solved { animation: none; }
+  .all-words-summary::before { transition: none; }
+}

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wordle Solver</title>
+  <meta name="description" content="Drop a screenshot of your Wordle game and see every word that still fits your green, yellow, and gray clues. Runs entirely in your browser." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='5'%20fill='%236aaa64'/%3E%3Ctext%20x='16'%20y='24'%20font-size='22'%20font-family='sans-serif'%20font-weight='700'%20text-anchor='middle'%20fill='%23fff'%3EW%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1 class="wordmark"><span class="wm-mark" aria-hidden="true"></span>Wordle <span class="wm-accent">Solver</span></h1>
+    <p class="sub">Drop a screenshot, fix any misreads, and see what words are still possible.</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-label="Screenshot and board">
+      <div id="drop" class="dropzone">
+        <input type="file" id="file" accept="image/*" aria-label="Upload a Wordle screenshot" hidden />
+        <div class="drop-inner">
+          <strong>Drop a Wordle screenshot here</strong>
+          <span>or click to choose, or paste with Ctrl/⌘+V</span>
+        </div>
+      </div>
+
+      <div id="preview" class="preview" hidden>
+        <div class="preview-meta">
+          <span id="previewCaption">Read from this image</span>
+          <button id="removePreview" class="btn ghost tiny" type="button">Remove</button>
+        </div>
+      </div>
+
+      <div id="status" class="status">
+        <span id="spinner" class="spinner" hidden aria-hidden="true"></span>
+        <span id="statusText"></span>
+      </div>
+
+      <div class="grid-wrap">
+        <h2>Your board <span class="hint">(type letters; click a tile to change its color)</span></h2>
+        <p id="tileHelp" class="sr-only">Type a letter A to Z to set each tile. Press Space or click a tile to cycle its color between not in word, correct spot, and wrong spot. To fix a letter, focus the tile and type over it. Press Enter to solve.</p>
+        <p id="boardHint" class="board-hint">Type your first guess, or drop a screenshot above. It solves as you go.</p>
+        <div id="grid" class="grid" role="group" aria-label="Wordle guesses" aria-describedby="tileHelp"></div>
+        <div class="grid-actions">
+          <button id="addRow" class="btn ghost" type="button">+ Add row</button>
+          <button id="clearGrid" class="btn ghost" type="button">Clear</button>
+          <button id="solve" class="btn primary" type="button">Solve</button>
+        </div>
+        <p class="legend">
+          <span class="swatch green"><span class="mk">✓</span></span> correct spot
+          <span class="swatch yellow"><span class="mk">○</span></span> wrong spot
+          <span class="swatch absent"><span class="mk">✕</span></span> not in word
+        </p>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Possible words">
+      <div class="results-head">
+        <h2>Possible words</h2>
+        <span id="count" class="count"></span>
+      </div>
+      <div class="best" id="best"></div>
+      <div id="empty" class="empty">
+        <p class="empty-title">Nothing ruled out yet.</p>
+        <p>Drop a screenshot, or type a guess and click each tile to set its color. Matching words appear here as you go.</p>
+        <p class="empty-count">Starting pool: <b id="startCount">2,315</b> possible answers.</p>
+      </div>
+      <details id="allWords" class="all-words" hidden>
+        <summary class="all-words-summary"><span id="allWordsLabel">See all possible answers</span></summary>
+        <ul id="words" class="words" aria-label="Possible answers"></ul>
+      </details>
+    </section>
+  </main>
+
+  <!-- Screen-reader announcements for tile changes -->
+  <div id="announce" class="sr-only" aria-live="polite"></div>
+
+  <footer>
+    <span>Runs entirely in your browser. Word list: Wordle answers + allowed guesses.</span>
+  </footer>
+
+  <!-- Tesseract for OCR is lazy-loaded by vision.js on first screenshot. -->
+  <script src="words.js"></script>
+  <script src="solver.js"></script>
+  <script src="vision.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
