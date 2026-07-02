@@ -7,6 +7,17 @@ const STORAGE_KEY = 'wordle-solver-board-v1';
 const ENTROPY_MAX = 800; // use entropy ranking at or below this many candidates
 const PROBE_MAX = 60;    // include non-answer probe words at or below this many
 
+// The NYT hand-picks daily answers and sometimes uses valid words outside the
+// classic curated list (MAVEN, for example). So we filter against every legal
+// guess, guaranteeing the real answer is always reachable, and use the classic
+// answer list only as a likelihood prior to float probable words to the top.
+const ANSWERS_SET = new Set(ANSWERS);
+function likelyFirst(words) {
+  const known = [], rest = [];
+  for (const w of words) (ANSWERS_SET.has(w) ? known : rest).push(w);
+  return known.concat(rest);
+}
+
 const els = {
   drop: document.getElementById('drop'),
   file: document.getElementById('file'),
@@ -322,7 +333,7 @@ function solve(opts) {
     return;
   }
   setStatus('');
-  const candidates = WordleSolver.filterCandidates(fullyTyped, ANSWERS);
+  const candidates = WordleSolver.filterCandidates(fullyTyped, ALLOWED);
   if (!candidates.length) {
     renderResults(candidates, null, WordleSolver.explainConflict(fullyTyped));
     return;
@@ -333,11 +344,14 @@ function solve(opts) {
   if (n <= ENTROPY_MAX) {
     const scored = WordleSolver.rankByEntropy(candidates, { probes: n <= PROBE_MAX });
     best = scored[0]; // may be a non-answer probe
-    listWords = scored.filter((s) => s.isAnswer).map((s) => s.word);
+    listWords = likelyFirst(scored.filter((s) => s.isAnswer).map((s) => s.word));
   } else {
     const ranked = WordleSolver.rankCandidates(candidates);
-    best = { word: ranked[0].word, isAnswer: true };
-    listWords = ranked.map((r) => r.word);
+    // Prefer a classic answer as the suggested guess when one ranks near the
+    // top, so early-game advice stays on common words rather than obscure ones.
+    const known = ranked.find((r) => ANSWERS_SET.has(r.word));
+    best = { word: (known || ranked[0]).word, isAnswer: true };
+    listWords = likelyFirst(ranked.map((r) => r.word));
   }
   renderResults(candidates, { best, listWords });
 }
@@ -462,7 +476,7 @@ els.clearGrid.addEventListener('click', () => {
 els.solve.addEventListener('click', () => solve({ explicit: true }));
 
 // Init
-if (els.startCount) els.startCount.textContent = ANSWERS.length.toLocaleString();
+if (els.startCount) els.startCount.textContent = ALLOWED.length.toLocaleString();
 const _saved = loadBoard();
 renderBoard(_saved);
 updateBoardHint();
