@@ -139,6 +139,22 @@ function toCodes(w) {
   return a;
 }
 
+// Wordle's Hard Mode legality for a candidate guess: every green letter stays
+// in its revealed position, and every letter shown green or yellow is reused
+// at least as many times as it was revealed. Grays are not restricted, and a
+// yellow letter is allowed back in its old spot, matching Wordle's enforcement.
+function hardModeLegal(word, c) {
+  for (let i = 0; i < 5; i++) {
+    if (c.green[i] && word[i] !== c.green[i]) return false;
+  }
+  const wc = {};
+  for (const ch of word) wc[ch] = (wc[ch] || 0) + 1;
+  for (const ch in c.minCount) {
+    if ((wc[ch] || 0) < c.minCount[ch]) return false;
+  }
+  return true;
+}
+
 // Rank guesses by expected information gain. By default the guess pool is the
 // remaining candidates; when the set is small, probe words from ALLOWED are
 // added so a non-answer "splitter" can win. Tie-break prefers real answers.
@@ -151,9 +167,15 @@ function rankByEntropy(candidates, opts) {
   const candSet = new Set(candidates);
   let pool = candidates;
   if (opts.probes && typeof ALLOWED !== 'undefined') {
+    // In hard mode a probe must itself be a legal guess, so only add allowed
+    // words that reuse the revealed hints. Every candidate already qualifies.
+    const hard = opts.hard;
     const seen = new Set(candidates);
     pool = candidates.slice();
-    for (const w of ALLOWED) if (!seen.has(w)) { seen.add(w); pool.push(w); }
+    for (const w of ALLOWED) if (!seen.has(w)) {
+      if (hard && !hardModeLegal(w, hard)) continue;
+      seen.add(w); pool.push(w);
+    }
   }
 
   const ans = candidates.map(toCodes);
@@ -250,5 +272,5 @@ function explainConflict(rows) {
 // Expose globally for non-module use.
 window.WordleSolver = {
   rowConstraints, matches, filterCandidates, rankCandidates,
-  patternCode, entropyOfGuess, rankByEntropy, explainConflict,
+  patternCode, entropyOfGuess, rankByEntropy, explainConflict, hardModeLegal,
 };

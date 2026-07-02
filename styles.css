@@ -193,6 +193,15 @@ main {
 .swatch.yellow { background: var(--yellow); color: var(--ink-on-bright); }
 .swatch.absent { background: var(--absent); color: var(--on-absent); }
 
+/* Hard mode toggle: restricts the suggested guess to legal hard-mode words. */
+.hardmode {
+  display: flex; align-items: center; gap: 0.5rem;
+  margin-top: 0.75rem; font-size: 0.8125rem; color: var(--text);
+  cursor: pointer; user-select: none; width: fit-content;
+}
+.hardmode input { width: 1rem; height: 1rem; accent-color: var(--green); cursor: pointer; margin: 0; flex: none; }
+.hardmode .hint { display: block; }
+
 /* Results */
 .results-head { display: flex; align-items: baseline; justify-content: space-between; }
 .count { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }

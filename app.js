@@ -4,6 +4,7 @@ const STATES = ['absent', 'green', 'yellow']; // click/Space cycles in this orde
 const MARK = { green: '✓', yellow: '○', absent: '✕' };
 const STATE_DESC = { green: 'correct spot', yellow: 'present, wrong spot', absent: 'not in word' };
 const STORAGE_KEY = 'wordle-solver-board-v1';
+const HARD_KEY = 'wordle-solver-hard-v1';
 const ENTROPY_MAX = 800; // use entropy ranking at or below this many candidates
 const PROBE_MAX = 60;    // include non-answer probe words at or below this many
 
@@ -31,6 +32,7 @@ const els = {
   addRow: document.getElementById('addRow'),
   clearGrid: document.getElementById('clearGrid'),
   solve: document.getElementById('solve'),
+  hardMode: document.getElementById('hardMode'),
   count: document.getElementById('count'),
   best: document.getElementById('best'),
   empty: document.getElementById('empty'),
@@ -341,8 +343,13 @@ function solve(opts) {
 
   let best, listWords;
   const n = candidates.length;
+  // In hard mode the suggested guess must reuse every revealed hint, so we
+  // limit the probe words to legal ones. The answer list is unaffected: every
+  // possible answer already satisfies the hints.
+  const hard = els.hardMode && els.hardMode.checked
+    ? WordleSolver.rowConstraints(fullyTyped) : null;
   if (n <= ENTROPY_MAX) {
-    const scored = WordleSolver.rankByEntropy(candidates, { probes: n <= PROBE_MAX });
+    const scored = WordleSolver.rankByEntropy(candidates, { probes: n <= PROBE_MAX, hard });
     best = scored[0]; // may be a non-answer probe
     listWords = likelyFirst(scored.filter((s) => s.isAnswer).map((s) => s.word));
   } else {
@@ -474,9 +481,16 @@ els.clearGrid.addEventListener('click', () => {
   focusFirstTile();
 });
 els.solve.addEventListener('click', () => solve({ explicit: true }));
+if (els.hardMode) {
+  els.hardMode.addEventListener('change', () => {
+    try { localStorage.setItem(HARD_KEY, els.hardMode.checked ? '1' : '0'); } catch (e) { /* private mode */ }
+    solve();
+  });
+}
 
 // Init
 if (els.startCount) els.startCount.textContent = ALLOWED.length.toLocaleString();
+try { if (els.hardMode && localStorage.getItem(HARD_KEY) === '1') els.hardMode.checked = true; } catch (e) { /* private mode */ }
 const _saved = loadBoard();
 renderBoard(_saved);
 updateBoardHint();
