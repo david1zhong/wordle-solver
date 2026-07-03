@@ -263,7 +263,9 @@ main {
   text-align: center; text-transform: uppercase; letter-spacing: 0.11em;
   font-size: 0.875rem; font-weight: 600;
 }
-.words li.top { background: var(--green-chip); color: #fff; }
+/* Valid guess, but not in the classic answer list: shown, just de-emphasized. */
+.words li.rare { color: var(--muted); font-weight: 500; background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.words li.top { background: var(--green-chip); color: #fff; font-weight: 600; }
 .words li.more { background: transparent; color: var(--muted); letter-spacing: 0; }
 
 footer { text-align: center; color: var(--muted); font-size: 0.75rem; padding: 0 1rem 1.875rem; }

@@ -24,7 +24,7 @@ The reader runs OCR in the browser. The first screenshot downloads the OCR engin
 
 ## How it works
 
-It keeps the full list of Wordle answers and removes the ones your clues rule out, repeated letters included. When the list gets small, it scores the remaining guesses by how much each one is expected to cut it down. Sometimes the best word to play is not one of the possible answers, and it will suggest that word when it narrows things faster.
+It checks every legal five-letter word against your clues, repeated letters included, and keeps the ones that still fit. The common answer words are shown first and in bold; rarer valid words are still listed, just dimmed, so an answer the game added later never gets dropped. When the list gets small, it scores the remaining guesses by how much each one is expected to cut it down. Sometimes the best word to play is not one of the possible answers, and it will suggest that word when it narrows things faster.
 
 ## Notes
 

@@ -8,10 +8,11 @@ const HARD_KEY = 'wordle-solver-hard-v1';
 const ENTROPY_MAX = 800; // use entropy ranking at or below this many candidates
 const PROBE_MAX = 60;    // include non-answer probe words at or below this many
 
-// The NYT hand-picks daily answers and sometimes uses valid words outside the
-// classic curated list (MAVEN, for example). So we filter against every legal
-// guess, guaranteeing the real answer is always reachable, and use the classic
-// answer list only as a likelihood prior to float probable words to the top.
+// The NYT hand-picks daily answers and sometimes uses words outside the classic
+// curated answer list (MAVEN, for example). So we filter against VALID, the full
+// legal word set (answers plus allowed guesses), guaranteeing the real answer is
+// always reachable. The curated answer list is kept only as a likelihood prior,
+// to float the more probable words to the top of the list.
 const ANSWERS_SET = new Set(ANSWERS);
 function likelyFirst(words) {
   const known = [], rest = [];
@@ -305,10 +306,15 @@ function renderResults(candidates, result, conflictMsg) {
   announce(n.toLocaleString() + ' possible words. Best guess ' + best.word + '.');
 
   // Full list, tucked behind a disclosure (auto-open when the set is short).
+  // Words in the classic curated answer list are the far more likely picks, so
+  // they lead (already ordered) and stay bold; the rest are valid guesses but
+  // rarely real answers, so they render muted rather than being hidden.
+  const likelyCount = listWords.reduce((k, w) => k + (ANSWERS_SET.has(w) ? 1 : 0), 0);
   const limit = Math.min(listWords.length, 300);
   for (let i = 0; i < limit; i++) {
     const li = document.createElement('li');
     li.textContent = listWords[i];
+    if (!ANSWERS_SET.has(listWords[i])) li.classList.add('rare');
     if (listWords[i] === best.word && !isProbe) li.classList.add('top');
     els.words.appendChild(li);
   }
@@ -318,7 +324,11 @@ function renderResults(candidates, result, conflictMsg) {
     li.textContent = '+' + (listWords.length - limit) + ' more';
     els.words.appendChild(li);
   }
-  els.allWordsLabel.textContent = 'See all ' + listWords.length.toLocaleString() + ' possible answers';
+  els.allWordsLabel.textContent =
+    likelyCount && likelyCount < listWords.length
+      ? 'See all ' + listWords.length.toLocaleString() + ' matches, ' +
+        likelyCount.toLocaleString() + ' likely'
+      : 'See all ' + listWords.length.toLocaleString() + ' possible answers';
   els.allWords.hidden = false;
   els.allWords.open = listWords.length <= 8;
 }
@@ -335,7 +345,7 @@ function solve(opts) {
     return;
   }
   setStatus('');
-  const candidates = WordleSolver.filterCandidates(fullyTyped, ALLOWED);
+  const candidates = WordleSolver.filterCandidates(fullyTyped, VALID);
   if (!candidates.length) {
     renderResults(candidates, null, WordleSolver.explainConflict(fullyTyped));
     return;
@@ -489,7 +499,7 @@ if (els.hardMode) {
 }
 
 // Init
-if (els.startCount) els.startCount.textContent = ALLOWED.length.toLocaleString();
+if (els.startCount) els.startCount.textContent = VALID.length.toLocaleString();
 try { if (els.hardMode && localStorage.getItem(HARD_KEY) === '1') els.hardMode.checked = true; } catch (e) { /* private mode */ }
 const _saved = loadBoard();
 renderBoard(_saved);

@@ -156,8 +156,8 @@ function hardModeLegal(word, c) {
 }
 
 // Rank guesses by expected information gain. By default the guess pool is the
-// remaining candidates; when the set is small, probe words from ALLOWED are
-// added so a non-answer "splitter" can win. Tie-break prefers real answers.
+// remaining candidates; when the set is small, probe words from the full VALID
+// set are added so a non-answer "splitter" can win. Tie-break prefers answers.
 // Allocation-light inner loop (typed arrays) so it stays interactive.
 function rankByEntropy(candidates, opts) {
   opts = opts || {};
@@ -166,13 +166,13 @@ function rankByEntropy(candidates, opts) {
 
   const candSet = new Set(candidates);
   let pool = candidates;
-  if (opts.probes && typeof ALLOWED !== 'undefined') {
-    // In hard mode a probe must itself be a legal guess, so only add allowed
-    // words that reuse the revealed hints. Every candidate already qualifies.
+  if (opts.probes && typeof VALID !== 'undefined') {
+    // In hard mode a probe must itself be a legal guess, so only add words
+    // that reuse the revealed hints. Every candidate already qualifies.
     const hard = opts.hard;
     const seen = new Set(candidates);
     pool = candidates.slice();
-    for (const w of ALLOWED) if (!seen.has(w)) {
+    for (const w of VALID) if (!seen.has(w)) {
       if (hard && !hardModeLegal(w, hard)) continue;
       seen.add(w); pool.push(w);
     }
